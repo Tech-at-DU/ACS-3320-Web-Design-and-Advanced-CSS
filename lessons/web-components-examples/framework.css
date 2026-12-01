@@ -28,7 +28,12 @@
     --color-accent:   light-dark(oklch(0.55 0.18 var(--hue)), oklch(0.70 0.15 var(--hue)));
 
     --radius-md: 0.5rem;
+    --radius-full: 999px;
     --shadow-md: 0 4px 12px oklch(0 0 0 / 0.08);
+
+    --duration-fast: 150ms;
+    --duration-base: 250ms;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
@@ -55,5 +60,6 @@
 @layer components {
   /* Until fw-card.js loads and defines the element, hide it
      so users never see a flash of unstyled content. */
-  fw-card:not(:defined) { visibility: hidden; }
+  fw-card:not(:defined),
+  fw-toggle:not(:defined) { visibility: hidden; }
 }

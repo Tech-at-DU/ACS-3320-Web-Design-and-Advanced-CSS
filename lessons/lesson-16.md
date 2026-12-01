@@ -1,218 +1,360 @@
-# ACS 3320 — Advanced CSS
+# Web Components 2: Interactive Components
 
-## Web Components, Part 2: Lifecycle, Attributes & Slots
+Last week you built a **static** component: it looked right, but it didn't do anything. Today you'll build one that **responds**: it listens for clicks and keys, keeps track of its state, and tells the page when something changes. That's everything you need for Component 2 of the [Web Components] assignment.
 
-### Why this lesson matters
+## Today
 
-Now that you’ve met the core ideas behind Web Components, it’s time to deepen your understanding. Modern custom elements have lifecycle events, attribute APIs, and slotting features that allow you to build real UI widgets—not just decorative demos.
+| Time | What |
+|:--|:--|
+| 30 min | **Show and tell:** your CSS Framework v1.0 |
+| 10 min | **Recap:** Part 1 in five minutes |
+| 15 min | **Part 1: Concepts** |
+| 70 min | **Part 2: Build-along** (self-paced) |
+| 10 min | Break |
+| 30 min | **Part 3: Start your Component 2** |
 
-This lesson builds directly on your Part 1 work and prepares you to build components that cooperate cleanly with your CSS framework.
+## Learning Objectives
 
-## Warm-Up Review
+1. Choose the right lifecycle callback for setup and cleanup
+2. Use attributes as a component's public API, and style state with `:host([...])`
+3. Handle events inside a component, and send a `CustomEvent` out to the page
+4. Make an interactive component keyboard accessible
 
-Before continuing, make sure these ideas feel familiar:
+---
 
-* A Web Component = **a custom HTML tag** you define with `customElements.define()`.
-* Custom elements **must include a hyphen** in the name.
-* Every custom tag is backed by a **class** that extends `HTMLElement`.
-* Elements may create a **shadow root** that encapsulates markup and CSS.
-* The **light DOM** is your page’s main document; the **shadow DOM** is internal to the component.
+## Show and tell (30 min)
 
-**Challenge:**
-In pairs:
-Explain to each other why a `<input type="range">` needs hidden internal DOM to function.
-Then inspect one in DevTools.
+Each person gets about **1 minute**: show your framework v1.0. Show one component, and your real-world test: what broke when you linked your framework to a page you didn't write?
 
-# 1. Lifecycle Methods
+---
 
-Every custom element has lifecycle callbacks—hooks that let you run code when the element appears on the page or disappears from it.
+## Recap: Part 1 (10 min)
+
+Every component from last week had the same shape:
 
 ```js
-class MyComponent extends HTMLElement {
+const template = document.createElement('template');
+template.innerHTML = `
+  <style>
+    :host { display: block; background: var(--color-surface); }   /* tokens cross the shadow boundary */
+  </style>
+  <slot></slot> <!-- the page's content goes here -->
+`;
+
+class FwCard extends HTMLElement {
   constructor() {
     super();
-    // Runs when the instance is created (not yet in the DOM)
-  }
-
-  connectedCallback() {
-    // Runs when inserted into the DOM (rendering begins)
-  }
-
-  disconnectedCallback() {
-    // Runs when removed from the DOM (cleanup time)
+    this.attachShadow({ mode: 'open' });                        // a private DOM
+    this.shadowRoot.append(template.content.cloneNode(true));  // a copy of the template
   }
 }
+
+customElements.define('fw-card', FwCard);   // the name needs a hyphen
 ```
 
-### When to use which?
+- Load components with `<script type="module">`, and open the page with **Live Server**.
+- Your framework's **rules** don't reach inside the shadow DOM. Its **tokens** (custom properties) do.
+- **Slotted** content stays in the page, so your framework still styles it.
+- `:host([variant="elevated"])` styles the element based on its attributes.
 
-| Method                   | Use for                                               |
-| ------------------------ | ----------------------------------------------------- |
-| `constructor()`          | Base initialization, create shadow root, set defaults |
-| `connectedCallback()`    | Start timers, attach listeners, measure layout        |
-| `disconnectedCallback()` | Stop timers, remove listeners, release resources      |
+**Check yourself:**
 
-### Active Challenge
+1. Your framework sets `h3 { color: var(--color-accent); }`. An `<h3>` typed into a component's template is not the accent color. Why?
+2. Why does `<fw-card>` need `:host { display: block; }`?
 
-Open: `01-simple-component/04-blink-text`
+<details>
+<summary>Answers</summary>
 
-* Read the comments.
-* Implement the blinking behavior using timers and lifecycle methods.
+1. The template's `<h3>` is inside the shadow DOM, so the framework's `h3` rule can't reach it. An `<h3>` passed in through a slot would be the accent color.
+2. Custom elements are `display: inline` by default.
+</details>
 
-# 2. Working with Attributes
+---
 
-Attributes allow the outside world to configure your element:
+## Part 1: Concepts (15 min)
+
+### See it first
+
+Open [web-components-examples/toggle.html](web-components-examples/toggle.html) with Live Server. Click the switches, press **Tab** and **Space**, and watch the log. Then read [fw-toggle.js](web-components-examples/fw-toggle.js): it's about 60 lines of JavaScript, most of it comments.
+
+### 1. Lifecycle: when your code runs
+
+| Callback | Runs when | Use it to |
+|:--|:--|:--|
+| `constructor()` | The element is created | Attach the shadow root and copy the template |
+| `connectedCallback()` | It's added to the page | **Start** things: add event listeners, start timers |
+| `disconnectedCallback()` | It's removed from the page | **Stop** things: remove listeners, clear timers |
+| `attributeChangedCallback()` | An observed attribute changes | Update the inside to match |
+
+Whatever you start in `connectedCallback`, stop in `disconnectedCallback`. Otherwise a removed component keeps running in the background.
+
+### 2. Attributes are the component's API
+
+A developer controls your component with attributes, just like `<input disabled>` or `<details open>`:
 
 ```html
-<blink-text time="1000" min="0.2" max="1"></blink-text>
+<fw-toggle checked>Dark mode</fw-toggle>
 ```
 
-To make attributes *reactive*, a component declares which ones it observes:
+To react when an attribute changes, list it in `observedAttributes`:
 
 ```js
-static get observedAttributes() {
-  return ['time', 'min', 'max'];
-}
+static observedAttributes = ['checked', 'disabled'];
 
-attributeChangedCallback(name, oldValue, newValue) {
-  // Decide what to update based on name
+attributeChangedCallback(name) {
+  if (name === 'checked') { /* update the inside */ }
 }
 ```
 
-> Note! A static method is a method owned by the class, not by an instance.
+- Attribute values are **strings**. For on/off attributes, check `this.hasAttribute('checked')`.
+- `attributeChangedCallback` runs for attributes **already in the HTML**, before `connectedCallback`. Create everything it needs in the constructor.
+- **Keep state in the attribute.** When the user flips the switch, set the attribute with `this.toggleAttribute('checked')`. Then CSS can style the state with `:host([checked])`, and the developer can read it like any other attribute.
 
-### Key Rules
+### 3. Events: in and out
 
-* Only attributes listed in `observedAttributes` trigger `attributeChangedCallback()`.
-* Attribute values come in as **strings**, so you must convert them when necessary.
-* If an attribute controls timing, listeners, or layout, you will update internal state.
+**In:** the component listens to its own inside, such as a click on its button.
 
-### Active Challenge
+**Out:** the component tells the page what happened with a `CustomEvent`:
 
-Open: `01-simple-component/05-blink-text-2`
-
-* Add support for `min` and `max` attributes.
-* Make the blink fade between these values.
-
-# 3. Slots: Placing User Content Inside Your Component
-
-Slots allow your component to render user-provided content inside a template.
-
-### Example Structure (you’ll see this in the exercises)
-
-```html
-<slot></slot>                <!-- default slot -->
-<slot name="title"></slot>   <!-- named slot -->
+```js
+this.dispatchEvent(new CustomEvent('fw-change', {
+  bubbles: true,                                   // so the page can listen on a parent
+  detail: { checked: this.hasAttribute('checked') } // data for the listener
+}));
 ```
 
-### Why slots matter
+The page listens like it would for any event:
 
-* They allow **content projection**, similar to React children or Vue slots.
-* They allow your component to control layout, while the user controls content.
-* They work beautifully with templates.
+```js
+document.addEventListener('fw-change', (event) => {
+  console.log(event.detail.checked);
+});
+```
 
-### Active Challenge
+### 4. Use a real `<button>` inside
 
-Open: `03-simple-components-slots`.
+Put a real `<button>` inside the shadow DOM, and you get keyboard support **for free**: Tab focuses it, Enter and Space click it, and `disabled` makes it skip focus. Add ARIA to describe what kind of control it is, for example `role="switch"` with `aria-checked="true"` or `"false"`.
 
-1. Inspect the HTML and match each visible part of `<fancy-box>` to the slots.
+### 5. Shadow DOM or light DOM?
 
-2. Open `fancy-box.js` and identify:
+Both are allowed for Component 2.
 
-   * Template
-   * Named slot
-   * Unnamed slot
-   * Styles using `:host`
+- **Shadow DOM:** the inside is private and predictable. Style it with your tokens.
+- **Light DOM** (no `attachShadow`, build children with `this.innerHTML` or `this.append(...)`): your framework styles everything inside, but page CSS can also break it.
 
-3. Modify the component:
+Use shadow DOM unless you have a reason not to.
 
-   * Add a new named slot (e.g., `<slot name="footer">`).
-   * Update the HTML demo to supply content for it.
-   * Change styles to confirm your edits appear on the page.
+---
 
-# 4. Shadow DOM vs Light DOM
+## Part 2: Build-along (70 min)
 
-Choosing whether to use Shadow DOM is one of the biggest design decisions in Web Components.
+Build `<fw-toggle>`, a switch, in your framework repo. Each step ends with **Done when**. If you get stuck, compare with [fw-toggle.js](web-components-examples/fw-toggle.js).
 
-### Shadow DOM Pros
+### Setup (5 min)
 
-* Encapsulated markup + styles
-* No CSS leakage (your framework won’t accidentally style internal elements)
-* Predictable internal structure
-
-### Shadow DOM Cons
-
-* Harder to override internal styles from the outside
-* More boilerplate for templates + styling
-* You may need `::part()` if you want to expose stylable pieces
-
-### Light DOM Pros
-
-* Simpler
-* Internal elements inherit global styles
-* Works well for components that want to fully integrate with your CSS framework
-
-### Light DOM Cons
-
-* Global CSS can break your internal structure
-* No encapsulation
-
-### Active Challenge
-
-Open: `02-simple-components-template/04-simple-slides-template`.
-
-There are **two slideshow components**:
-
-* One using a shadow root
-* One using the light DOM
-
-Try this:
-
-1. Add a CSS rule to the HTML page:
-
-   ```css
-   img { border: 5px solid red; }
+1. Create `elements/fw-toggle.js` (use your prefix).
+2. In `web-components.html`, load it and add three toggles:
+   ```html
+   <script type="module" src="elements/fw-toggle.js"></script>
    ```
-2. Observe which slideshow is affected.
-3. Explain why.
+   ```html
+   <p><fw-toggle>Email me updates</fw-toggle></p>
+   <p><fw-toggle checked>Dark mode</fw-toggle></p>
+   <p><fw-toggle disabled>Not available</fw-toggle></p>
+   ```
 
-# **5. Putting It All Together**
+**Done when:** the page opens in Live Server and shows the three labels as plain text.
 
-By now, you’ve seen:
+### Step 1: The template (15 min)
 
-* Lifecycle methods
-* Attribute handling
-* Slots
-* Shadow vs light DOM
-* Templates
+Build the template and class the same way as last week, with a `<button>` inside:
 
-All of these tools will come together when you build a component that integrates with your CSS framework.
+```js
+const template = document.createElement('template');
 
-# Homework
+template.innerHTML = `
+  <style>
+    :host { display: inline-block; }
 
-Work through the component challenges in the repo:
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs);
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
 
-**01-simple-component**
+    .track {
+      box-sizing: border-box;
+      width: 2.75rem;
+      height: 1.5rem;
+      padding: 0.25rem;
+      border-radius: var(--radius-full);
+      background: var(--color-fg-muted);
+    }
 
-* 01-hello-world
-* 02-rainbow-text
-* 03-ransom-note
-* 04-blink-text
-* 05-blink-text-2
+    .thumb {
+      display: block;
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+      background: white;
+    }
+  </style>
 
-**02-simple-component-template**
+  <button type="button" role="switch" aria-checked="false">
+    <span class="track"><span class="thumb"></span></span>
+    <slot></slot>
+  </button>
+`;
+```
 
-* 01-company-logo
-* 02-toggle-tag
-* 03-counter-template
+Notice `box-sizing: border-box` on `.track`: your framework's reset doesn't reach inside the shadow DOM either.
 
-**03-simple-components-slots**
+**Done when:** three switches appear, and pressing **Tab** moves focus from one to the next, before you've written any event code.
 
-* fancy-box + extensions
+### Step 2: Listen for clicks (15 min)
 
-Focus on internalizing:
+1. In the constructor, after copying the template, save the button and a **bound** copy of the click handler:
+   ```js
+   this.button = this.shadowRoot.querySelector('button');
+   this.handleClick = this.handleClick.bind(this);
+   ```
+   `removeEventListener` only works with the **same** function that was added. `bind()` creates one function you can add and remove, and keeps `this` pointing at the component.
+2. Add and remove the listener in the lifecycle callbacks:
+   ```js
+   connectedCallback() {
+     this.button.addEventListener('click', this.handleClick);
+   }
 
-* lifecycle callbacks
-* attributes → internal state
-* templates + slots
-* shadow vs light DOM tradeoffs
+   disconnectedCallback() {
+     this.button.removeEventListener('click', this.handleClick);
+   }
+
+   handleClick() {
+     console.log('clicked');
+   }
+   ```
+
+**Done when:** clicking a switch, or pressing Space while it's focused, logs `clicked`.
+
+### Step 3: Keep state in an attribute (10 min)
+
+1. In `handleClick`, replace the `console.log` with:
+   ```js
+   this.toggleAttribute('checked');
+   ```
+2. In the template's style, show the checked state:
+   ```css
+   :host([checked]) .track { background: var(--color-accent); }
+   :host([checked]) .thumb { translate: 1.25rem 0; }
+   ```
+3. Add a transition to `.track` and `.thumb` with your motion tokens. Add a `prefers-reduced-motion` rule that removes the thumb's transition.
+
+**Done when:** clicking flips the switch. "Dark mode" starts switched on, because it has `checked` in the HTML. In DevTools → Elements, the `checked` attribute appears and disappears as you click.
+
+### Step 4: Observe attributes (10 min)
+
+The button's `aria-checked` and `disabled` need to follow the component's attributes:
+
+```js
+static observedAttributes = ['checked', 'disabled'];
+
+attributeChangedCallback(name) {
+  if (name === 'checked') {
+    this.button.setAttribute('aria-checked', String(this.hasAttribute('checked')));
+  }
+  if (name === 'disabled') {
+    this.button.disabled = this.hasAttribute('disabled');
+  }
+}
+```
+
+Then style the disabled state:
+
+```css
+:host([disabled]) button { opacity: 0.5; cursor: not-allowed; }
+```
+
+**Done when:** in DevTools, adding or removing `checked` on a `<fw-toggle>` flips the switch **and** changes `aria-checked` on its inner button. The disabled switch can't be clicked, and Tab skips it.
+
+### Step 5: Tell the page (10 min)
+
+1. At the end of `handleClick`, dispatch an event:
+   ```js
+   this.dispatchEvent(new CustomEvent('fw-change', {
+     bubbles: true,
+     detail: { checked: this.hasAttribute('checked') },
+   }));
+   ```
+2. In `web-components.html`, add `<p id="log"></p>` and listen for the event:
+   ```html
+   <script>
+     document.addEventListener('fw-change', (event) => {
+       document.querySelector('#log').textContent =
+         `${event.target.textContent.trim()}: ${event.detail.checked ? 'on' : 'off'}`;
+     });
+   </script>
+   ```
+
+**Done when:** flipping any switch updates the log with that switch's label and state. Changing the attribute in DevTools does **not** update the log. Can you explain why?
+
+### Step 6: Check every state (5 min)
+
+1. Add hover and focus-visible styles for the button inside the template. Use your tokens.
+2. Write the toggle's **state matrix** in `DESIGN-LOG.md`: default, hover, focus-visible, checked, disabled.
+3. Test with the keyboard only: Tab to each switch, press Space, and check the focus ring.
+
+**Done when:** every row of your state matrix looks different on screen, and the whole component works without a mouse.
+
+---
+
+## Part 3: Start your Component 2 (30 min)
+
+Component 2 must be **your own design**, not a copy of `fw-toggle`. Choose one:
+
+| Component | Attribute | Event | Inner element |
+|:--|:--|:--|:--|
+| **Disclosure / accordion** | `open` | `fw-change` with `{ open }` | A `<button>` that shows or hides a slot |
+| **Counter / stepper** | `value`, `min`, `max` | `fw-change` with `{ value }` | Two `<button>`s and an `<output>` |
+| **Dismissible alert** | `variant`, `dismissed` | `fw-dismiss` | A close `<button>` |
+| **Tabs** (harder) | `selected` | `fw-select` with `{ index }` | A `<button>` per tab, with arrow-key support |
+
+1. Write its **state matrix** in `DESIGN-LOG.md` before you write code.
+2. Build it with the steps from today: template → listener → attribute state → observed attributes → event.
+3. Add it to `web-components.html` with a usage example.
+
+**Done when:** you have a working first version that responds to a click or key and changes an attribute. You'll finish the rest of the checklist at home.
+
+### Stretch
+
+- **Property API:** add a `get checked()` and `set checked(value)` to your toggle, so JavaScript can write `toggle.checked = true`.
+- **A "smart" component** (assignment stretch): a timer or carousel. Start its `setInterval` in `connectedCallback` and clear it in `disconnectedCallback`. The blink and slideshow examples in the [simple-component repo](https://github.com/Tech-at-DU/simple-component) show this pattern.
+- **Form-associated:** make your toggle submit a value with its form. Search for "form-associated custom elements".
+
+---
+
+## After Class
+
+- Finish **Component 2**. The [Web Components] assignment (both components) is due **Tue, Dec 8**.
+- Thursday: [Styling Web Components](styling-web-components.md) (`::part()` and theming) and [Lit](lit-element.md).
+
+## Using AI here
+
+- **Review:** "Here is my component. Check it against this list: listeners added in connectedCallback and removed in disconnectedCallback, observedAttributes, a CustomEvent with bubbles, and keyboard support. List what's missing. No code."
+- **Explain:** "Why does `removeEventListener` need the same function reference? Explain with my code."
+- **Debug:** paste the console error and the code around it.
+
+## Resources
+
+- [MDN: Using custom elements (lifecycle callbacks)](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements#custom_element_lifecycle_callbacks)
+- [MDN: Creating and dispatching events](https://developer.mozilla.org/en-US/docs/Web/Events/Creating_and_triggering_events)
+- [MDN: ARIA switch role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/switch_role)
+- [WAI-ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) for accordions, tabs, and more
+
+[Web Components]: ../assignments/web-components.md

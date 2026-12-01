@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Components: fw-toggle</title>
+  <link rel="stylesheet" href="framework.css">
+  <!-- Open with Live Server: module scripts don't load from file:// -->
+  <script type="module" src="fw-toggle.js"></script>
+</head>
+<body>
+  <h1>&lt;fw-toggle&gt;</h1>
+  <p>An interactive component. Click the switches, then press <kbd>Tab</kbd> and <kbd>Space</kbd>.</p>
+
+  <p><fw-toggle>Email me updates</fw-toggle></p>
+  <p><fw-toggle checked>Dark mode</fw-toggle></p>
+  <p><fw-toggle disabled>Not available</fw-toggle></p>
+
+  <h2>Events from the component</h2>
+  <p id="log">Flip a switch…</p>
+
+  <script>
+    // The page listens for the component's custom event.
+    // One listener on document hears every toggle, because the event bubbles.
+    document.addEventListener('fw-change', (event) => {
+      const label = event.target.textContent.trim();
+      document.querySelector('#log').textContent =
+        `"${label}" is now ${event.detail.checked ? 'on' : 'off'}`;
+    });
+  </script>
+
+  <h2>Experiments</h2>
+  <ol>
+    <li>In DevTools → Elements, click a <code>&lt;fw-toggle&gt;</code> and add or remove its <code>checked</code> attribute. The switch updates, but no event fires. Why?</li>
+    <li>Add the <code>disabled</code> attribute to the first switch. Can you still Tab to it?</li>
+    <li>In <code>fw-toggle.js</code>, remove <code>bubbles: true</code>. Does the log still update? Why not?</li>
+    <li>Turn on reduced motion (DevTools → Rendering). What changes?</li>
+  </ol>
+</body>
+</html>

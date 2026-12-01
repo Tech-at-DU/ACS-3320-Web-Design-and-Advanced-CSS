@@ -54,7 +54,7 @@ Examples: `<fw-badge>`, `<fw-callout>`, `<fw-avatar>`, `<fw-logo>`, or a card.
 
 Built after [Web Components Part 2](../lessons/lesson-16.md). A component the user **interacts with**, which keeps track of its own state.
 
-Examples: a toggle switch, an accordion or disclosure panel, a counter or stepper, a dismissible alert, or tabs.
+Examples: an accordion or disclosure panel, a counter or stepper, a dismissible alert, or tabs. It must be your own design, not the `fw-toggle` from the build-along.
 
 **Must have:**
 
