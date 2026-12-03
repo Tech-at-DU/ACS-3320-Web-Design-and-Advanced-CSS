@@ -32,7 +32,7 @@ Load each component with `<script type="module" src="elements/...">`, and test w
 
 ## Vanilla or Lit?
 
-You may build your components with **vanilla Web Components** (`class extends HTMLElement`) or with **[Lit](https://lit.dev)**, a small library that removes most of the boilerplate. See the [Lit lesson](../lessons/lit-element.md). **Component 1 must be vanilla**, so you understand what the platform does.
+You may build your components with **vanilla Web Components** (`class extends HTMLElement`) or with **[Lit](https://lit.dev)**, a small library that removes most of the boilerplate. See the [Lit reference](../lessons/lit-element.md) and [Web Components 3](../lessons/styling-web-components.md#part-3-lit). **Component 1 must be vanilla**, so you understand what the platform does.
 
 ---
 
