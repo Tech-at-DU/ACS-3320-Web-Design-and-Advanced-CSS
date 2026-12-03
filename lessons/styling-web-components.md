@@ -102,7 +102,7 @@ fw-card::part(header) {
 }
 ```
 
-Only elements with a `part` attribute are exposed. Everything else stays private. Expose a few parts you're happy for developers to restyle. Don't expose everything.
+Only elements with a `part` attribute are exposed. Everything else stays private. **Expose a few parts you're happy for developers to restyle.** Don't expose everything.
 
 ### 4. Dark mode comes free
 
