@@ -40,7 +40,7 @@ AI tools can generate a working page in seconds. What they can't do reliably is 
 | - | Thu, Nov 26 | **Thanksgiving Holiday – No Class** | - | - |
 | - | **Week 7** | **Web Components** | | |
 | 12 | Tue, Dec 1 | [Web Components Part 2] | - | [CSS Framework] |
-| 13 | Thu, Dec 3 | [Styling Web Components]: theming and [Lit][Lit Element] | - | - |
+| 13 | Thu, Dec 3 | [Lit Element]: theming and [Lit][Lit Element Reference] | - | - |
 | - | **Week 8** | **Wrap Up** | | |
 | 14 | Tue, Dec 8 | [View Transitions], final review | - | [Web Components] |
 | 15 | Thu, Dec 10 | **[Final Assessment]** | - | - |
@@ -148,8 +148,8 @@ These lessons aren't on the schedule but cover background material you can use a
 [CSS Components]: lessons/css-components.md
 [Web Components Part 1]: lessons/lesson-15.md
 [Web Components Part 2]: lessons/lesson-16.md
-[Styling Web Components]: lessons/styling-web-components.md
-[Lit Element]: lessons/lit-element.md
+[Lit Element]: lessons/styling-web-components.md
+[Lit Element Reference]: lessons/lit-element.md
 [View Transitions]: lessons/view-transitions.md
 
 <!-- Assignments -->
