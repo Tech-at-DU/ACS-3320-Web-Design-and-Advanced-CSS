@@ -61,5 +61,6 @@
   /* Until fw-card.js loads and defines the element, hide it
      so users never see a flash of unstyled content. */
   fw-card:not(:defined),
-  fw-toggle:not(:defined) { visibility: hidden; }
+  fw-toggle:not(:defined),
+  fw-toggle-lit:not(:defined) { visibility: hidden; }
 }

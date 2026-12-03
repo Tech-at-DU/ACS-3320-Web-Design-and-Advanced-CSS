@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Components: Theming</title>
+  <link rel="stylesheet" href="framework.css">
+  <script type="module" src="fw-card.js"></script>
+  <style>
+    /* ---------------------------------------------------------
+       Page styles: what a developer USING your framework writes.
+       (In your framework, this would go in @layer overrides.)
+       --------------------------------------------------------- */
+
+    /* 1. Component tokens: re-theme one kind of card */
+    fw-card.promo {
+      --fw-card-bg: color-mix(in oklch, var(--color-accent) 12%, var(--color-surface));
+      --fw-card-border: var(--color-accent);
+      --fw-card-radius: 0;
+    }
+
+    /* 2. ::part(): style one exposed inner element */
+    fw-card.banner::part(header) {
+      background: var(--color-accent);
+      padding-block-end: var(--space-md);
+    }
+
+    fw-card.banner h3 {
+      color: white;   /* the slotted h3 is in the page, so page CSS styles it */
+    }
+
+    /* 3. The page beats :host. Inside, the component sets
+          :host { display: block; }. This page rule wins, so the
+          card shrinks to fit its content. */
+    fw-card.inline {
+      display: inline-block;
+    }
+
+    /* 4. Dark mode for one section: the framework's light-dark()
+          tokens follow color-scheme, inside the component too. */
+    .dark-section {
+      color-scheme: dark;
+      padding: var(--space-lg);
+      background: var(--color-bg);
+      color: var(--color-fg);
+      border-radius: var(--radius-md);
+    }
+  </style>
+</head>
+<body>
+  <h1>Theming &lt;fw-card&gt;</h1>
+  <p>The same component, styled four ways from the page. View the source: none of this changes <code>fw-card.js</code>.</p>
+
+  <h2>Default</h2>
+  <fw-card>
+    <h3 slot="header">Cordless drill</h3>
+    <p>Uses the framework's tokens.</p>
+    <span slot="footer">Available now</span>
+  </fw-card>
+
+  <h2>1. Component tokens</h2>
+  <fw-card class="promo">
+    <h3 slot="header">Member discount</h3>
+    <p>Sets <code>--fw-card-bg</code>, <code>--fw-card-border</code>, and <code>--fw-card-radius</code>.</p>
+    <span slot="footer">This weekend only</span>
+  </fw-card>
+
+  <h2>2. ::part()</h2>
+  <fw-card class="banner">
+    <h3 slot="header">Workshop tonight</h3>
+    <p>Styles the exposed <code>header</code> part.</p>
+    <span slot="footer">7 pm, main room</span>
+  </fw-card>
+
+  <h2>3. The page beats :host</h2>
+  <fw-card class="inline">
+    <h3 slot="header">Inline card</h3>
+    <p>The page's <code>display: inline-block</code> beats the component's <code>:host { display: block; }</code>.</p>
+    <span slot="footer">:host sets defaults</span>
+  </fw-card>
+
+  <h2>4. Dark mode</h2>
+  <div class="dark-section">
+    <fw-card variant="elevated">
+      <h3 slot="header">In a dark section</h3>
+      <p>Nothing in the component mentions dark mode. Its tokens do.</p>
+      <span slot="footer">color-scheme: dark</span>
+    </fw-card>
+  </div>
+</body>
+</html>

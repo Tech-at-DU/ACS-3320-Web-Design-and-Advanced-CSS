@@ -247,7 +247,7 @@ Until the script loads, the browser shows `<fw-card>` as an unknown inline eleme
 }
 ```
 
-**Done when:** reloading never shows a flash of unstyled card. Your `fw-card.js` should now look like the [finished example](web-components-examples/fw-card.js).
+**Done when:** reloading never shows a flash of unstyled card. Your `fw-card.js` should now look like the [finished example](web-components-examples/fw-card.js), except for its component tokens (`--fw-card-bg`) and `part` attributes. You'll add those in Web Components 3.
 
 ---
 

@@ -40,7 +40,7 @@ AI tools can generate a working page in seconds. What they can't do reliably is 
 | - | Thu, Nov 26 | **Thanksgiving Holiday – No Class** | - | - |
 | - | **Week 7** | **Web Components** | | |
 | 12 | Tue, Dec 1 | [Web Components Part 2] | - | [CSS Framework] |
-| 13 | Thu, Dec 3 | [Styling Web Components], [Lit Element] | - | - |
+| 13 | Thu, Dec 3 | [Styling Web Components]: theming and [Lit][Lit Element] | - | - |
 | - | **Week 8** | **Wrap Up** | | |
 | 14 | Tue, Dec 8 | [View Transitions], final review | - | [Web Components] |
 | 15 | Thu, Dec 10 | **[Final Assessment]** | - | - |

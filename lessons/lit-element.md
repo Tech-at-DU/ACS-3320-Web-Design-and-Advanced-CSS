@@ -1,217 +1,130 @@
-# ACS 3320 — Introduction to LitElement
+# Lit Reference
 
-## Why Learn LitElement?
+[Lit](https://lit.dev) is a small library (about 5 KB) for building Web Components. A Lit component is a standard custom element: it works in plain HTML, React, Vue, or anywhere else. Lit takes care of rendering, attribute syncing, and event listeners, so you write less code that has to stay in sync.
 
-LitElement is a lightweight library from Google that makes it easier to build **Web Components**—custom HTML elements with their own encapsulated structure and styles.
+This is a reference for [Web Components 3: Theming and Lit](styling-web-components.md). The complete example is [fw-toggle-lit.js](web-components-examples/fw-toggle-lit.js), the Lit version of the vanilla [fw-toggle.js](web-components-examples/fw-toggle.js).
 
-You already know the core Web Components APIs (`customElements.define`, `shadowRoot`, templates, attributes, etc.). Lit builds on these and solves several pain points:
+## Loading Lit
 
-* Rendering HTML is easier
-* Styles are easier to organize
-* Properties are reactive
-* You write far less boilerplate
-* Components stay small, fast, and framework-agnostic
-
-Lit is used in real products (Google, Adobe, Shoelace UI, Ionic, Vaadin), and understanding it gives you a strong foundation in modern component design.
-
-Get the examples: https://github.com/Tech-at-DU/LitElement-Examples
-
-## What Is LitElement?
-
-LitElement is a base class you extend to create custom elements.
-
-A Lit component looks like this:
+Import it from a CDN at the top of your component file:
 
 ```js
 import { LitElement, html, css }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/core/lit-core.min.js';
+```
 
-class MyElement extends LitElement {
+Load the component with `<script type="module">`, and open the page with **Live Server**, as with any module.
+
+## The shape of a Lit component
+
+```js
+class FwBadge extends LitElement {
+  // 1. Reactive properties: Lit re-renders when these change
   static properties = {
-    message: { type: String }
+    variant: { type: String, reflect: true },
   };
 
-  constructor() {
-    super();
-    this.message = "Hello from Lit!";
-  }
-
+  // 2. Styles: scoped to the shadow DOM, like a <style> in a template
   static styles = css`
-    p { color: hotpink; }
+    :host {
+      display: inline-block;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--fw-badge-radius, var(--radius-full));
+      background: var(--fw-badge-bg, var(--color-accent));
+      color: var(--color-on-accent);
+    }
+
+    :host([variant="neutral"]) {
+      background: var(--color-border);
+      color: var(--color-fg);
+    }
   `;
 
+  // 3. Defaults
+  constructor() {
+    super();
+    this.variant = 'default';
+  }
+
+  // 4. The shadow DOM's HTML
   render() {
-    return html`<p>${this.message}</p>`;
+    return html`<slot></slot>`;
   }
 }
 
-customElements.define('my-element', MyElement);
+customElements.define('fw-badge', FwBadge);
 ```
 
-Then in HTML:
-
-```html
-<my-element></my-element>
-```
-
-Lit takes care of:
-
-* Creating and updating the shadow DOM
-* Re-rendering when properties change
-* Efficient DOM updates
-* Scoping styles
-* Mapping attributes ↔ properties
-
-## Key LitElement Concepts
-
-### 1. Reactive Properties
-
-Declare properties in the `static properties` object:
+## Reactive properties
 
 ```js
 static properties = {
-  count: { type: Number, reflect: true }
+  checked: { type: Boolean, reflect: true },
+  count:   { type: Number },
+  label:   { type: String },
 };
 ```
 
-Reactive means:
-→ When you update `this.count`, Lit automatically re-renders.
+- **`type`** converts the attribute (always a string) to the property's type. `Boolean` means "true if the attribute is present."
+- **`reflect: true`** copies the property back to the attribute. You need it for `:host([checked])` to work when the component changes its own state.
+- When a property changes, Lit calls `render()` again and updates only what changed.
 
-`reflect: true` also mirrors the value into the element’s attribute.
+**Gotcha:** set defaults in the **constructor**, not as class fields. `checked = false;` written as a class field replaces Lit's reactive property, and the component stops updating.
 
-### 2. The `render()` Function
+## Templates: `html`
 
-Your component’s UI is defined in a template literal wrapped with the `html` tag:
+| Write | Meaning |
+|:--|:--|
+| `${this.label}` | Insert a value as text |
+| `aria-checked=${String(this.checked)}` | Set an attribute |
+| `?disabled=${this.disabled}` | Add or remove a boolean attribute |
+| `@click=${this._toggle}` | Add an event listener. Lit binds `this` and removes the listener for you. |
+| `.value=${this.count}` | Set a **property** on an element, not an attribute |
+
+## Events out
+
+Send events to the page exactly as in vanilla:
 
 ```js
-render() {
-  return html`
-    <button @click=${this._increment}>+</button>
-    <span>${this.count}</span>
-  `;
+_toggle() {
+  this.checked = !this.checked;
+  this.dispatchEvent(new CustomEvent('fw-change', {
+    bubbles: true,
+    detail: { checked: this.checked },
+  }));
 }
 ```
 
-Lit updates only what changes—no full DOM rebuild.
+## Lifecycle
 
-### 3. Component Styles
-
-Use the `css` tagged template:
+The standard callbacks still work. Call `super` first:
 
 ```js
-static styles = css`
-  :host { display: inline-block; }
-  button { padding: 0.5rem; }
-`;
-```
-
-Styles apply inside the shadow DOM only.
-
-Custom properties DO cross from the light to the shadow DOM. Look for this in the examples! 
-
-### 4. Events With `@event` Syntax
-
-```js
-<button @click=${this._increment}>+</button>
-```
-
-Lit automatically binds `this`.
-
-### 5. Lifecycle Methods
-
-You can use normal Web Component lifecycle hooks:
-
-* `connectedCallback()`
-* `disconnectedCallback()`
-
-Lit also adds:
-
-* `firstUpdated()` → runs after first render
-* `updated()` → runs after a reactive update
-
-# Lit Example
-
-```js
-class LitToggle extends LitElement {
-  static properties = {
-    on: { type: Boolean, reflect: true }
-  };
-
-  constructor() {
-    super();
-    this.on = false;
-  }
-
-  static styles = css`
-    .toggle {
-      padding: 0.5rem 1rem;
-      border-radius: 6px;
-      cursor: pointer;
-      background: lightgray;
-    }
-    .on {
-      background: limegreen;
-      color: white;
-    }
-  `;
-
-  render() {
-    return html`
-      <div class="toggle ${this.on ? 'on' : ''}"
-           @click=${this._toggle}>
-        ${this.on ? "ON" : "OFF"}
-      </div>
-    `;
-  }
-
-  _toggle() {
-    this.on = !this.on;
-  }
+connectedCallback() {
+  super.connectedCallback();
+  this._timer = setInterval(() => this._tick(), 1000);
 }
 
-customElements.define('lit-toggle', LitToggle);
-```
-
-## Try It Now
-
-### Exercise 1 — Make Your Own Lit Component
-
-Create a new Lit component called `<lit-greeting>` that:
-
-* Has a reactive `name` property
-* Displays “Hello, NAME!”
-* Updates when you change the attribute `<lit-greeting name="Sam"></lit-greeting>`
-
-### Exercise 2 — Style With Custom Properties
-
-Update your component so the user can style the text color:
-
-```css
-:host {
-  --color: blue;
-  color: var(--color);
+disconnectedCallback() {
+  super.disconnectedCallback();
+  clearInterval(this._timer);
 }
 ```
 
-Try overriding in HTML:
+Lit adds `firstUpdated()`, which runs once after the first render, and `updated(changedProperties)`, which runs after each re-render.
 
-```html
-<lit-greeting name="Sam" style="--color: tomato;"></lit-greeting>
-```
+## The same rules still apply
 
-### Exercise 3 — Add Interactivity
+Lit doesn't change any of the design rules:
 
-Add a button inside the component that changes the greeting when clicked.
+- Use a real `<button>` for anything clickable.
+- Style with your tokens, and add component tokens for theming.
+- Give every state a visible style, including focus-visible and disabled.
+- Handle `prefers-reduced-motion`.
 
-# Takeaways
+## Resources
 
-By mastering LitElement, you get:
-
-* Clean, modern component design
-* A bridge between “vanilla Web Components” and full frameworks
-* Reusable elements that work in any app (React, Vue, Svelte, plain HTML)
-* A pattern very similar to professional design systems
-
-This is your first step toward building a real component library that complements your CSS framework.
-
-
+- [Lit: Tutorials](https://lit.dev/tutorials/)
+- [Lit: Reactive properties](https://lit.dev/docs/components/properties/)
+- [Lit: Expressions in templates](https://lit.dev/docs/templates/expressions/)
+- [Lit Playground](https://lit.dev/playground/): try components in the browser

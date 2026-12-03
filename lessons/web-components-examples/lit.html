@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Components: Vanilla vs Lit</title>
+  <link rel="stylesheet" href="framework.css">
+  <script type="module" src="fw-toggle.js"></script>
+  <script type="module" src="fw-toggle-lit.js"></script>
+</head>
+<body>
+  <h1>Vanilla vs Lit</h1>
+  <p>The same switch, built twice. They look and behave the same. Compare <code>fw-toggle.js</code> with <code>fw-toggle-lit.js</code>.</p>
+
+  <h2>Vanilla: &lt;fw-toggle&gt;</h2>
+  <p><fw-toggle>Email me updates</fw-toggle></p>
+  <p><fw-toggle checked>Dark mode</fw-toggle></p>
+  <p><fw-toggle disabled>Not available</fw-toggle></p>
+
+  <h2>Lit: &lt;fw-toggle-lit&gt;</h2>
+  <p><fw-toggle-lit>Email me updates</fw-toggle-lit></p>
+  <p><fw-toggle-lit checked>Dark mode</fw-toggle-lit></p>
+  <p><fw-toggle-lit disabled>Not available</fw-toggle-lit></p>
+
+  <h2>Events</h2>
+  <p id="log">Flip a switch…</p>
+
+  <script>
+    document.addEventListener('fw-change', (event) => {
+      document.querySelector('#log').textContent =
+        `<${event.target.localName}> "${event.target.textContent.trim()}" is now ${event.detail.checked ? 'on' : 'off'}`;
+    });
+  </script>
+</body>
+</html>
