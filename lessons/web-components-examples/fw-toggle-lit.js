@@ -71,7 +71,7 @@ class FwToggleLit extends LitElement {
   `;
 
   constructor() {
-    super();
+    super(); // You must call super() ! 
     // Set defaults HERE, not as class fields (checked = false;).
     // A class field would replace Lit's reactive property.
     this.checked = false;
